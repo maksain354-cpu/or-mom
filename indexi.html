@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#fdf8f5">
+    <title>Мамин Остров 💖</title>
+    <style>
+        :root {
+            --bg: #fdf8f5;
+            --card: #ffffff;
+            --accent: #e05a47;
+            --accent-soft: #fceae8;
+            --text: #2b2623;
+            --muted: #7d736e;
+            --border: #ede3dd;
+            --green: #06b888;
+        }
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 85px; }
+        .screen { display: none; padding: 18px 14px; max-width: 520px; margin: 0 auto; animation: fadeIn 0.25s ease; }
+        .screen.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        h1 { font-size: 22px; margin: 0 0 6px; text-align: center; }
+        .sub { color: var(--muted); font-size: 13px; text-align: center; margin: 0 0 18px; }
+
+        .nav {
+            position: fixed; bottom: 0; left: 0; right: 0; height: 72px;
+            background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px);
+            border-top: 1px solid var(--border); display: flex; justify-content: space-around; align-items: center; z-index: 100; padding: 0 4px;
+        }
+        .nav-item {
+            display: flex; flex-direction: column; align-items: center; gap: 3px;
+            background: none; border: none; color: var(--muted); font-size: 10px; font-weight: 600; cursor: pointer; padding: 4px; flex: 1;
+        }
+        .nav-item.active { color: var(--accent); }
+        .nav-icon { font-size: 20px; }
+
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 18px; margin-bottom: 14px; box-shadow: 0 4px 14px rgba(0,0,0,0.03); }
+        .btn {
+            width: 100%; background: var(--accent); color: #fff; border: none; padding: 13px;
+            border-radius: 14px; font-size: 15px; font-weight: 700; cursor: pointer; transition: transform 0.15s;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-soft { background: var(--accent-soft); color: var(--accent); }
+        .btn-green { background: var(--green); color: #fff; }
+
+        .hero { text-align: center; background: linear-gradient(145deg, #fff, #ffe9e6); padding: 24px 18px; }
+        .heart-anim { font-size: 58px; display: inline-block; animation: pulse 1.6s infinite; margin-bottom: 8px; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+        .letter-body { text-align: left; font-size: 15px; line-height: 1.6; color: #3d3531; margin: 14px 0 20px; }
+
+        .dots { display: flex; gap: 6px; justify-content: center; margin-bottom: 14px; }
+        .dot { width: 26px; height: 6px; border-radius: 4px; background: #e0d6d0; }
+        .dot.done { background: var(--green); }
+        .dot.curr { background: var(--accent); }
+        .quest-input {
+            width: 100%; padding: 13px; border-radius: 12px; border: 2px solid var(--border);
+            font-size: 17px; text-align: center; margin-bottom: 10px; outline: none;
+        }
+        .quest-input:focus { border-color: var(--accent); }
+        .hint-link { background: none; border: none; color: var(--muted); font-size: 13px; text-decoration: underline; margin-top: 10px; cursor: pointer; }
+        .hint-box { display: none; background: #fff9e6; color: #7a5c00; padding: 10px; border-radius: 10px; font-size: 13px; margin-top: 8px; }
+
+        .capsule-item { border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 10px; background: #fff; cursor: pointer; }
+        .capsule-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 15px; }
+        .capsule-msg { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); font-size: 14px; line-height: 1.55; color: #4a433f; }
+
+        .wheel-box { position: relative; width: 280px; height: 280px; margin: 0 auto 18px; }
+        canvas { width: 100%; height: 100%; border-radius: 50%; border: 5px solid #ffd166; }
+        .ptr { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); border-left: 13px solid transparent; border-right: 13px solid transparent; border-top: 26px solid var(--accent); z-index: 5; }
+
+        .swipe-card { text-align: center; padding: 28px 16px; background: linear-gradient(180deg, #fff, #fdf3f0); }
+        .swipe-emoji { font-size: 60px; margin-bottom: 10px; }
+        .swipe-actions { display: flex; gap: 10px; margin-top: 18px; }
+
+        .p-bar { display: flex; align-items: center; gap: 10px; background: var(--bg); padding: 8px 12px; border-radius: 10px; margin: 10px 0; }
+        .p-bar button { width: 30px; height: 30px; border: none; border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-weight: bold; font-size: 18px; }
+        .ing-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--border); font-size: 14px; }
+        .ing-row input { width: 17px; height: 17px; accent-color: var(--accent); }
+        .checked { text-decoration: line-through; color: var(--muted); }
+
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); align-items: center; justify-content: center; padding: 16px; z-index: 200; }
+        .modal-card { background: #fff; border-radius: 22px; padding: 24px; max-width: 350px; width: 100%; text-align: center; }
+    </style>
+</head>
+<body>
+
+    <div id="tab-card" class="screen active">
+        <div class="card hero">
+            <div class="heart-anim">💐</div>
+            <h1>Любимая мама!</h1>
+            <p class="sub">Сделал этот цифровой подарок специально для тебя</p>
+            <div class="letter-body">
+                Спасибо тебе за тепло, заботу и уют, который ты создаёшь каждый день. Пусть у тебя всегда будет повод для улыбки, крепкое здоровье и время для себя.<br><br>
+                Внизу есть меню — там тебя ждут <b>квест по квартире</b>, <b>капсула писем</b>, <b>колесо желаний</b>, <b>выбор ужина</b> и <b>книга рецептов</b>!
+            </div>
+            <button class="btn" onclick="fireworks()">Запустить салют настроения ✨</button>
+        </div>
+    </div>
+
+    <div id="tab-quest" class="screen">
+        <h1>🕵️‍♀️ Секретный квест</h1>
+        <p class="sub">Находи записки по квартире и вводи кодовые слова</p>
+        <div class="card" style="text-align:center;">
+            <div id="qPlay">
+                <div class="dots" id="qDots"></div>
+                <h2 id="qTitle" style="font-size:18px; margin:0 0 10px;"></h2>
+                <p id="qText" style="font-size:15px; line-height:1.5; color:#4a433f; margin-bottom:18px;"></p>
+                <input type="text" id="qInput" class="quest-input" placeholder="Введи кодовое слово..." autocomplete="off">
+                <button class="btn" onclick="checkQuest()">Открыть следующий этап 🔑</button>
+                <button class="hint-link" onclick="toggleHint()">Нужна подсказка?</button>
+                <div class="hint-box" id="qHint"></div>
+            </div>
+            <div id="qWin" style="display:none;">
+                <div style="font-size:56px; margin-bottom:10px;">🎁</div>
+                <h2>Квест пройден!</h2>
+                <p style="font-size:15px; line-height:1.5;">Главный сюрприз ждёт тебя здесь:<br><b style="color:var(--accent); font-size:17px;">👉 В шкафу на верхней полке</b></p>
+                <button class="btn" onclick="fireworks()">Ура! 🎉</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-capsule" class="screen">
+        <h1>⏳ Капсула тёплых писем</h1>
+        <p class="sub">Нажимай на конверты по настроению или в нужный день</p>
+        <div id="capsuleList"></div>
+    </div>
+
+    <div id="tab-wheel" class="screen">
+        <h1>🎡 Колесо желаний</h1>
+        <p class="sub">Выпавший купон сразу отправляй мне в MAX!</p>
+        <div class="card" style="text-align:center;">
+            <div class="wheel-box">
+                <div class="ptr"></div>
+                <canvas id="wheel" width="500" height="500"></canvas>
+            </div>
+            <button class="btn" id="spinBtn" onclick="spinWheel()">Крутить колесо! 🎲</button>
+        </div>
+    </div>
+
+    <div id="tab-swipe" class="screen">
+        <h1>🍽️ Что сделаем вместе?</h1>
+        <p class="sub">Выбирай блюдо на ужин или идею для вечера</p>
+        <div class="card swipe-card" id="swipeBox"></div>
+    </div>
+
+    <div id="tab-recipes" class="screen">
+        <h1>📖 Книга рецептов</h1>
+        <p class="sub">Меняй количество порций и отмечай продукты</p>
+        <div id="recipesList"></div>
+    </div>
+
+    <div class="modal" id="shareModal">
+        <div class="modal-card">
+            <div style="color:var(--accent); font-weight:700; font-size:13px;">🎉 ОТЛИЧНЫЙ ВЫБОР</div>
+            <h2 id="shareTitle" style="margin:12px 0 20px; font-size:20px;"></h2>
+            <button class="btn btn-green" onclick="sendToMax()" style="margin-bottom:10px;">Отправить в MAX 🚀</button>
+            <button class="btn btn-soft" onclick="document.getElementById('shareModal').style.display='none'">Закрыть</button>
+        </div>
+    </div>
+
+    <nav class="nav">
+        <button class="nav-item active" onclick="goTab('card', this)"><span class="nav-icon">💌</span>Открытка</button>
+        <button class="nav-item" onclick="goTab('quest', this)"><span class="nav-icon">🕵️‍♀️</span>Квест</button>
+        <button class="nav-item" onclick="goTab('capsule', this)"><span class="nav-icon">⏳</span>Письма</button>
+        <button class="nav-item" onclick="goTab('wheel', this)"><span class="nav-icon">🎡</span>Купоны</button>
+        <button class="nav-item" onclick="goTab('swipe', this)"><span class="nav-icon">🍽️</span>Выбор</button>
+        <button class="nav-item" onclick="goTab('recipes', this)"><span class="nav-icon">📖</span>Рецепты</button>
+    </nav>
+<script>
+    let sharePayload = "";
+
+    function goTab(name, btn) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+        document.getElementById('tab-' + name).classList.add('active');
+        btn.classList.add('active');
+    }
+
+    function fireworks() {
+        const icons = new Array('❤️', '🌸', '✨', '💐', '💖', '🎉');
+        for (let i = 0; i < 30; i++) {
+            const d = document.createElement('div');
+            d.textContent = icons.at(Math.floor(Math.random() * icons.length));
+            d.style.cssText = 'position:fixed; left:50%; top:45%; font-size:26px; pointer-events:none; z-index:999; transition:all 1.7s ease-out;';
+            document.body.appendChild(d);
+            requestAnimationFrame(() => {
+                const a = Math.random() * Math.PI * 2;
+                const r = 80 + Math.random() * 200;
+                d.style.transform = `translate(${Math.cos(a)*r}px, ${Math.sin(a)*r}px) scale(0.4)`;
+                d.style.opacity = '0';
+            });
+            setTimeout(() => d.remove(), 1700);
+        }
+    }
+
+    async function sendToMax() {
+        if (navigator.share) {
+            try { await navigator.share({ text: sharePayload }); return; } catch (e) {}
+        }
+        try {
+            await navigator.clipboard.writeText(sharePayload);
+            alert('Текст скопирован! Вставь его в наш чат в MAX.');
+        } catch (e) { prompt('Скопируй сообщение для MAX:', sharePayload); }
+        window.open('https://max.ru', '_blank');
+    }
+
+    const questSteps = new Array(
+        { title: "Загадка №1: Утренний помощник", text: "Стоит на кухне, греет воду для чая и кофе. Посмотри под ним!", code: "улыбка", hint: "Загляни под электрический чайник." },
+        { title: "Загадка №2: Хранитель холода", text: "Внутри всегда зима, даже летом. Проверь верхнюю полочку на дверце!", code: "тепло", hint: "Открой холодильник." },
+        { title: "Загадка №3: Место отдыха", text: "Там мы смотрим кино и отдыхаем вечером. Поищи под самой большой подушкой!", code: "счастье", hint: "Диван в гостиной." }
+    );
+    let qIdx = 0;
+
+    function renderQuest() {
+        document.getElementById('qDots').innerHTML = questSteps.map((_, i) => {
+            let c = 'dot';
+            if (i < qIdx) c += ' done';
+            else if (i === qIdx) c += ' curr';
+            return `<div class="${c}"></div>`;
+        }).join('');
+        const s = questSteps.at(qIdx);
+        document.getElementById('qTitle').textContent = s.title;
+        document.getElementById('qText').textContent = s.text;
+        document.getElementById('qHint').textContent = s.hint;
+        document.getElementById('qHint').style.display = 'none';
+        document.getElementById('qInput').value = '';
+    }
+
+    function checkQuest() {
+        const val = document.getElementById('qInput').value.trim().toLowerCase();
+        const right = questSteps.at(qIdx).code.toLowerCase();
+        if (val === right) {
+            qIdx++;
+            if (qIdx < questSteps.length) renderQuest();
+            else {
+                document.getElementById('qPlay').style.display = 'none';
+                document.getElementById('qWin').style.display = 'block';
+                fireworks();
+            }
+        } else {
+            alert('Не совсем так! Попробуй ещё раз или нажми на подсказку.');
+        }
+    }
+    function toggleHint() {
+        const h = document.getElementById('qHint');
+        h.style.display = h.style.display === 'block' ? 'none' : 'block';
+    }
+
+    const capsules = new Array(
+        { title: "☕ Открыть, когда устала", lockDate: null, text: "Сделай глубокий вдох, отложи все дела на 15 минут и завари вкусный чай. Ты делаешь для нас невероятно много, и я очень это ценю. Сегодня вечером готовка или уборка на мне!" },
+        { title: "☀️ Открыть, когда хочется улыбнуться", lockDate: null, text: "Просто хочу напомнить, что ты самая лучшая мама на свете! Спасибо за твоё чувство юмора, поддержку и за то, что с тобой всегда легко." },
+        { title: "🎄 Открыть в Новый год (31 декабря)", lockDate: "2026-12-31", text: "С наступающим Новым годом, любимая мама! Пусть в новом году сбудутся все твои мечты, а я всегда буду рядом!" }
+    );
+
+    function renderCapsules() {
+        const today = new Date().toISOString().slice(0, 10);
+        document.getElementById('capsuleList').innerHTML = capsules.map((c, idx) => {
+            const isLocked = c.lockDate && today < c.lockDate;
+            return `<div class="capsule-item" onclick="openCapsule(${idx})">
+                <div class="capsule-head">
+                    <span>${c.title}</span>
+                    <span>${isLocked ? '🔒' : '✉️'}</span>
+                </div>
+                <div class="capsule-msg" id="cap-${idx}">
+                    ${isLocked ? `Этот конверт откроется ${c.lockDate}. Немного терпения! ✨` : c.text}
+                </div>
+            </div>`;
+        }).join('');
+    }
+    function openCapsule(idx) {
+        const el = document.getElementById('cap-' + idx);
+        el.style.display = el.style.display === 'block' ? 'none' : 'block';
+    }
+    const prizes = new Array(
+        { label: "Завтрак в постель 🥞", color: "#ff595e" },
+        { label: "День без готовки 🍕", color: "#ffca3a" },
+        { label: "Кофе и десерт ☕", color: "#8ac926" },
+        { label: "Уборка на мне 🧹", color: "#1982c4" },
+        { label: "Любой фильм 🎬", color: "#6a4c93" },
+        { label: "Массаж плеч 💆‍♀️", color: "#ff70a6" },
+        { label: "Поход в кафе 🍰", color: "#ff924c" },
+        { label: "Любая просьба 🌟", color: "#00bbf9" }
+    );
+    const canvas = document.getElementById('wheel');
+    const ctx = canvas.getContext('2d');
+    const arc = (Math.PI * 2) / prizes.length;
+    let wAngle = 0, wSpinning = false;
+
+    function drawWheel() {
+        ctx.clearRect(0, 0, 500, 500);
+        prizes.forEach((p, i) => {
+            const a = wAngle + i * arc;
+            ctx.beginPath();
+            ctx.fillStyle = p.color;
+            ctx.moveTo(250, 250);
+            ctx.arc(250, 250, 245, a, a + arc);
+            ctx.fill();
+            ctx.strokeStyle = "#fff";
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            ctx.save();
+            ctx.translate(250, 250);
+            const mid = a + arc / 2;
+            ctx.rotate(mid);
+            const norm = ((mid % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+            const isLeft = norm > Math.PI / 2 && norm < (Math.PI * 3) / 2;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = "#fff";
+            ctx.font = "bold 17px sans-serif";
+            ctx.shadowColor = "rgba(0,0,0,0.5)";
+            ctx.shadowBlur = 4;
+
+            let r = 148;
+            if (isLeft) { ctx.rotate(Math.PI); r = -148; }
+            const words = p.label.split(" ");
+            if (words.length > 2) {
+                const half = Math.ceil(words.length / 2);
+                ctx.fillText(words.slice(0, half).join(" "), r, -11);
+                ctx.fillText(words.slice(half).join(" "), r, 11);
+            } else {
+                ctx.fillText(p.label, r, 0);
+            }
+            ctx.restore();
+        });
+        ctx.beginPath(); ctx.arc(250, 250, 26, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
+    }
+
+    function spinWheel() {
+        if (wSpinning) return;
+        wSpinning = true;
+        document.getElementById('spinBtn').disabled = true;
+        const start = wAngle, extra = (5 + Math.random() * 4) * Math.PI * 2, t0 = performance.now();
+        function anim(now) {
+            const p = Math.min((now - t0) / 4000, 1);
+            wAngle = start + extra * (1 - Math.pow(1 - p, 4));
+            drawWheel();
+            if (p < 1) requestAnimationFrame(anim);
+            else {
+                wSpinning = false;
+                document.getElementById('spinBtn').disabled = false;
+                const ptr = ((Math.PI * 1.5 - wAngle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+                const winIdx = Math.floor(ptr / arc);
+                const won = prizes.at(winIdx).label;
+                sharePayload = `Мама покрутила колесо желаний и выиграла купон: «${won}»! Жду исполнения 😄`;
+                document.getElementById('shareTitle').textContent = won;
+                document.getElementById('shareModal').style.display = 'flex';
+                fireworks();
+            }
+        }
+        requestAnimationFrame(anim);
+    }
+
+    const ideas = new Array(
+        { emoji: "🥧", title: "Испечь домашнюю шарлотку", desc: "Уютное чаепитие всей семьёй с горячим пирогом" },
+        { emoji: "🎬", title: "Устроить вечер доброго кино", desc: "С попкорном, пледом и любимой комедией" },
+        { emoji: "🍝", title: "Приготовить пасту на ужин", desc: "Быстрое и вкусное блюдо, которое сделаем вместе" },
+        { emoji: "🚶‍♀️", title: "Прогуляться по парку с кофе", desc: "Подышать свежим воздухом и поболтать без спешки" }
+    );
+    let sIdx = 0;
+
+    function renderSwipe() {
+        const item = ideas.at(sIdx % ideas.length);
+        document.getElementById('swipeBox').innerHTML = `
+            <div class="swipe-emoji">${item.emoji}</div>
+            <h2 style="margin:0 0 8px;">${item.title}</h2>
+            <p style="color:var(--muted); font-size:14px; margin:0;">${item.desc}</p>
+            <div class="swipe-actions">
+                <button class="btn btn-soft" onclick="nextSwipe()">Другой вариант ➡️</button>
+                <button class="btn btn-green" onclick="pickSwipe()">Хочу это! 💖</button>
+            </div>
+        `;
+    }
+    function nextSwipe() { sIdx++; renderSwipe(); }
+    function pickSwipe() {
+        const item = ideas.at(sIdx % ideas.length);
+        sharePayload = `Мама выбрала идею на вечер: «${item.title}»! Давай устроим 😊`;
+        document.getElementById('shareTitle').textContent = item.title;
+        document.getElementById('shareModal').style.display = 'flex';
+    }
+
+    const recipes = new Array(
+        {
+            id: 1, title: "Яблочная шарлотка", base: 6, current: 6,
+            ings: new Array({ name: "Яблоки", val: 4, unit: "шт" }, { name: "Яйца", val: 4, unit: "шт" }, { name: "Сахар", val: 150, unit: "г" }, { name: "Мука", val: 160, unit: "г" }),
+            steps: "Взбить яйца с сахаром, аккуратно вмешать муку. Выложить нарезанные яблоки в форму, залить тестом и выпекать 35 мин при 180°C."
+        },
+        {
+            id: 2, title: "Тонкие блинчики на молоке", base: 4, current: 4,
+            ings: new Array({ name: "Молоко тёплое", val: 500, unit: "мл" }, { name: "Яйца", val: 3, unit: "шт" }, { name: "Мука", val: 200, unit: "г" }, { name: "Сахар", val: 2, unit: "ст.л." }, { name: "Масло растительное", val: 3, unit: "ст.л." }),
+            steps: "Взбить яйца с сахаром и щепоткой соли, влить половину молока, всыпать муку. Размешать без комочков, влить остальное молоко и масло. Жарить на хорошо разогретой сковороде."
+        },
+        {
+            id: 3, title: "Пышные сырники из творога", base: 4, current: 4,
+            ings: new Array({ name: "Творог 5–9%", val: 400, unit: "г" }, { name: "Яйцо", val: 1, unit: "шт" }, { name: "Сахар", val: 2, unit: "ст.л." }, { name: "Мука", val: 4, unit: "ст.л." }),
+            steps: "Размять творог вилкой с яйцом и сахаром, добавить 2 ложки муки. Сформировать шайбочки, обвалять в оставшейся муке и жарить на среднем огне по 3–4 минуты с каждой стороны."
+        },
+        {
+            id: 4, title: "Овсяноблин с сыром на завтрак", base: 1, current: 1,
+            ings: new Array({ name: "Овсяные хлопья", val: 40, unit: "г" }, { name: "Яйцо", val: 1, unit: "шт" }, { name: "Молоко", val: 40, unit: "мл" }, { name: "Сыр твёрдый", val: 30, unit: "г" }),
+            steps: "Смешать хлопья, яйцо и молоко, дать постоять 5 минут. Вылить на сковороду, обжарить с одной стороны, перевернуть, выложить тёртый сыр на половину блина, сложить пополам и прогреть 2 минуты."
+        },
+        {
+            id: 5, title: "Пышный омлет как в детском саду", base: 3, current: 3,
+            ings: new Array({ name: "Яйца", val: 5, unit: "шт" }, { name: "Молоко", val: 250, unit: "мл" }, { name: "Масло сливочное", val: 20, unit: "г" }, { name: "Соль", val: 0.5, unit: "ч.л." }),
+            steps: "Аккуратно перемешать яйца с молоком и солью венчиком (не взбивать в пену). Вылить в смазанную маслом высокую форму и запекать в духовке 25–30 минут при 180°C."
+        },
+        {
+            id: 6, title: "Куриный суп с домашней лапшой", base: 6, current: 6,
+            ings: new Array({ name: "Курица (бедра или голени)", val: 500, unit: "г" }, { name: "Картофель", val: 3, unit: "шт" }, { name: "Морковь", val: 1, unit: "шт" }, { name: "Лук репчатый", val: 1, unit: "шт" }, { name: "Лапша или вермишель", val: 80, unit: "г" }),
+            steps: "Сварить куриный бульон (35 мин), вынуть мясо и разобрать на кусочки. Добавить картофель и обжаренные лук с морковью. За 5 минут до конца всыпать лапшу и вернуть мясо."
+        },
+        {
+            id: 7, title: "Классический борщ с говядиной", base: 8, current: 8,
+            ings: new Array({ name: "Говядина на кости", val: 600, unit: "г" }, { name: "Свёкла", val: 2, unit: "шт" }, { name: "Капуста белокочанная", val: 300, unit: "г" }, { name: "Картофель", val: 4, unit: "шт" }, { name: "Морковь и лук", val: 2, unit: "шт" }, { name: "Томатная паста", val: 2, unit: "ст.л." }),
+            steps: "Сварить бульон (1.5 часа), мясо нарезать. В бульон отправить картофель и капусту. Отдельно обжарить лук, морковь, тёртую свёклу и томатную пасту, добавить в кастрюлю и варить ещё 10 минут."
+        },
+        {
+            id: 8, title: "Сырный суп-пюре с курицей и гренками", base: 4, current: 4,
+            ings: new Array({ name: "Куриное филе", val: 300, unit: "г" }, { name: "Картофель", val: 3, unit: "шт" }, { name: "Плавленый сыр", val: 200, unit: "г" }, { name: "Морковь", val: 1, unit: "шт" }, { name: "Батон для гренок", val: 100, unit: "г" }),
+            steps: "Отварить филе и картофель с морковью до мягкости. Вынуть курицу и нарезать, овощи пробить блендером, добавить плавленый сыр и размешать до растворения. Подавать с сухариками."
+        },
+        {
+            id: 9, title: "Солянка сборная мясная", base: 6, current: 6,
+            ings: new Array({ name: "Мясное ассорти (колбаса, ветчина, отварное мясо)", val: 450, unit: "г" }, { name: "Огурцы солёные", val: 3, unit: "шт" }, { name: "Лук репчатый", val: 1, unit: "шт" }, { name: "Томатная паста", val: 2, unit: "ст.л." }, { name: "Маслины без косточек", val: 100, unit: "г" }),
+            steps: "Обжарить лук с томатной пастой и тёртыми солёными огурцами. В кипящий бульон отправить нарезанное мясо и зажарку, проварить 10 минут, добавить маслины и дольку лимона при подаче."
+        },
+        {
+            id: 10, title: "Гороховый суп с копчёностями", base: 6, current: 6,
+            ings: new Array({ name: "Горох колотый", val: 250, unit: "г" }, { name: "Копчёные рёбрышки или грудинка", val: 400, unit: "г" }, { name: "Картофель", val: 3, unit: "шт" }, { name: "Морковь и лук", val: 2, unit: "шт" }),
+            steps: "Замочить горох на 2 часа. Сварить бульон на копчёностях с горохом (около 45 мин), добавить картофель и обжаренные лук с морковью, варить до готовности картофеля."
+        },
+        {
+            id: 11, title: "Запечённая курица с картофелем в духовке", base: 4, current: 4,
+            ings: new Array({ name: "Куриные бёдра или голени", val: 700, unit: "г" }, { name: "Картофель", val: 800, unit: "г" }, { name: "Чеснок", val: 3, unit: "зубч." }, { name: "Сметана или майонез", val: 2, unit: "ст.л." }, { name: "Паприка и соль", val: 1, unit: "ч.л." }),
+            steps: "Нарезать картофель дольками, смешать с курицей, сметаной, давленым чесноком, солью и паприкой. Выложить на противень и запекать 45–50 минут при 190°C до румяной корочки."
+        },
+        {
+            id: 12, title: "Говядина по-строгановски (Бефстроганов)", base: 4, current: 4,
+            ings: new Array({ name: "Говядина (вырезка или тонкий край)", val: 500, unit: "г" }, { name: "Лук репчатый", val: 1, unit: "шт" }, { name: "Сметана 20%", val: 200, unit: "г" }, { name: "Мука пшеничная", val: 1, unit: "ст.л." }, { name: "Масло сливочное", val: 30, unit: "г" }),
+            steps: "Нарезать говядину тонкими полосками поперек волокон и быстро обжарить на сильном огне. Добавить полукольца лука, присыпать мукой, влить сметану с 50 мл воды и тушить под крышкой 15–20 минут."
+        },
+        {
+            id: 13, title: "Сочные котлеты из индейки", base: 4, current: 4,
+            ings: new Array({ name: "Фарш из индейки", val: 600, unit: "г" }, { name: "Лук репчатый", val: 1, unit: "шт" }, { name: "Батон белый", val: 80, unit: "г" }, { name: "Молоко", val: 100, unit: "мл" }, { name: "Яйцо", val: 1, unit: "шт" }),
+            steps: "Замочить батон в молоке, отжать и пробить с луком. Смешать с фаршем, яйцом и солью, хорошо отбить массу. Сформировать котлеты и обжарить по 5 минут с каждой стороны до золотистости."
+        },
+        {
+            id: 14, title: "Свинина в медово-горчичном соусе", base: 4, current: 4,
+            ings: new Array({ name: "Свинина (шея или корейка)", val: 600, unit: "г" }, { name: "Мёд жидкий", val: 1.5, unit: "ст.л." }, { name: "Горчица зернистая", val: 1.5, unit: "ст.л." }, { name: "Соевый соус", val: 3, unit: "ст.л." }, { name: "Чеснок", val: 2, unit: "зубч." }),
+            steps: "Нарезать мясо порционными кусками, замариновать в смеси мёда, горчицы, соевого соуса и чеснока на 30 минут. Запекать в фольге 35 минут при 190°C, затем раскрыть фольгу и подрумянить 10 минут."
+        },
+        {
+            id: 15, title: "Куриные голени в медово-соевой глазури", base: 4, current: 4,
+            ings: new Array({ name: "Куриные голени", val: 800, unit: "г" }, { name: "Соевый соус", val: 4, unit: "ст.л." }, { name: "Мёд", val: 1, unit: "ст.л." }, { name: "Чеснок", val: 3, unit: "зубч." }, { name: "Масло растительное", val: 1, unit: "ст.л." }),
+            steps: "Смешать соевый соус, мёд, масло и тёртый чеснок, обвалять голени. Выложить в форму и запекать при 190°C около 40 минут, пару раз поливая выделившимся соком для глянцевой корочки."
+        },
+        {
+            id: 16, title: "Паста Карбонара по-домашнему", base: 2, current: 2,
+            ings: new Array({ name: "Спагетти", val: 200, unit: "г" }, { name: "Бекон или грудинка", val: 120, unit: "г" }, { name: "Сливки 20%", val: 150, unit: "мл" }, { name: "Сыр твёрдый", val: 50, unit: "г" }, { name: "Желток яичный", val: 2, unit: "шт" }),
+            steps: "Отварить спагетти. Обжарить кусочки бекона, влить сливки и прогреть. Снять с огня, добавить тёртый сыр, желтки и горячие спагетти, быстро перемешать до кремового соуса."
+        },
+        {
+            id: 17, title: "Картофельная запеканка с фаршем", base: 6, current: 6,
+            ings: new Array({ name: "Картофель", val: 800, unit: "г" }, { name: "Фарш мясной", val: 500, unit: "г" }, { name: "Лук репчатый", val: 1, unit: "шт" }, { name: "Сыр твёрдый", val: 100, unit: "г" }, { name: "Молоко", val: 100, unit: "мл" }),
+            steps: "Отварить картофель и сделать пюре с молоком. Обжарить фарш с луком, посолить. Выложить в форму слой пюре, затем фарш, сверху снова пюре и тёртый сыр. Запекать 25 мин при 190°C."
+        },
+        {
+            id: 18, title: "Рассыпчатый рис на гарнир", base: 4, current: 4,
+            ings: new Array({ name: "Рис длиннозерный", val: 200, unit: "г" }, { name: "Кипяток", val: 400, unit: "мл" }, { name: "Масло сливочное", val: 30, unit: "г" }, { name: "Соль", val: 0.5, unit: "ч.л." }),
+            steps: "Промыть рис до прозрачной воды, залить кипятком в пропорции 1 к 2 и посолить. Варить под закрытой крышкой на минимальном огне 15 минут, затем выключить и дать постоять 10 минут с маслом."
+        },
+        {
+            id: 19, title: "Гречка по-купечески с мясом и овощами", base: 4, current: 4,
+            ings: new Array({ name: "Гречка", val: 250, unit: "г" }, { name: "Свинина или курица", val: 400, unit: "г" }, { name: "Морковь и лук", val: 2, unit: "шт" }, { name: "Томатная паста", val: 1, unit: "ст.л." }, { name: "Вода горячая", val: 500, unit: "мл" }),
+            steps: "Обжарить кусочки мяса с луком и морковью, добавить томатную пасту. Всыпать промытую гречку, залить горячей водой, посолить и тушить под крышкой на тихом огне 20–25 минут."
+        },
+        {
+            id: 20, title: "Драники картофельные со сметаной", base: 4, current: 4,
+            ings: new Array({ name: "Картофель", val: 600, unit: "г" }, { name: "Лук репчатый", val: 1, unit: "шт" }, { name: "Яйцо", val: 1, unit: "шт" }, { name: "Мука пшеничная", val: 2, unit: "ст.л." }, { name: "Сметана для подачи", val: 100, unit: "г" }),
+            steps: "Натереть картофель и лук на мелкой тёрке, слегка отжать сок. Добавить яйцо, муку и соль, перемешать. Выкладывать ложкой на разогретую сковороду с маслом и жарить до румяной корочки с двух сторон."
+        },
+        {
+            id: 21, title: "Салат Цезарь с курицей и сухариками", base: 3, current: 3,
+            ings: new Array({ name: "Куриное филе", val: 300, unit: "г" }, { name: "Листья салата (Айсберг или Романо)", val: 150, unit: "г" }, { name: "Помидоры черри", val: 150, unit: "г" }, { name: "Сыр твёрдый", val: 50, unit: "г" }, { name: "Батон для сухариков", val: 80, unit: "г" }),
+            steps: "Обжарить кусочки куриного филе и подсушить кубики батона в духовке. Порвать листья салата руками, добавить курицу, половинки черри, сухарики, заправить соусом и посыпать тёртым сыром."
+        },
+        {
+            id: 22, title: "Греческий салат со свежими овощами", base: 4, current: 4,
+            ings: new Array({ name: "Помидоры свежие", val: 3, unit: "шт" }, { name: "Огурцы свежие", val: 2, unit: "шт" }, { name: "Перец болгарский", val: 1, unit: "шт" }, { name: "Сыр Фета или брынза", val: 150, unit: "г" }, { name: "Маслины и оливковое масло", val: 80, unit: "г" }),
+            steps: "Нарезать овощи и сыр крупными кубиками, добавить маслины и тонкие полукольца красного лука. Посыпать сушёным орегано, сбрызнуть лимонным соком и оливковым маслом."
+        },
+        {
+            id: 23, title: "Классический салат Оливье", base: 6, current: 6,
+            ings: new Array({ name: "Картофель отварной", val: 4, unit: "шт" }, { name: "Морковь отварная", val: 2, unit: "шт" }, { name: "Яйца варёные", val: 4, unit: "шт" }, { name: "Колбаса варёная или курица", val: 300, unit: "г" }, { name: "Огурцы маринованные", val: 3, unit: "шт" }, { name: "Горошек консервированный", val: 1, unit: "банка" }),
+            steps: "Нарезать все отварные овощи, яйца, колбасу и огурцы мелкими одинаковыми кубиками. Добавить зелёный горошек без жидкости, посолить и заправить майонезом или сметаной перед подачей."
+        },
+        {
+            id: 24, title: "Салат с крабовыми палочками и кукурузой", base: 4, current: 4,
+            ings: new Array({ name: "Крабовые палочки", val: 200, unit: "г" }, { name: "Кукуруза консервированная", val: 1, unit: "банка" }, { name: "Яйца варёные", val: 4, unit: "шт" }, { name: "Огурец свежий", val: 1, unit: "шт" }, { name: "Рис отварной (по желанию)", val: 100, unit: "г" }),
+            steps: "Мелко нарезать крабовые палочки, варёные яйца и свежий огурец. Смешать в миске со сладкой кукурузой и рисом, добавить свежий укроп и заправить лёгким майонезом."
+        },
+        {
+            id: 25, title: "Рулетики из лаваша с творожным сыром и рыбой", base: 4, current: 4,
+            ings: new Array({ name: "Лаваш тонкий", val: 1, unit: "лист" }, { name: "Сыр творожный сливочный", val: 150, unit: "г" }, { name: "Красная рыба слабосолёная", val: 150, unit: "г" }, { name: "Огурец свежий", val: 1, unit: "шт" }, { name: "Укроп свежий", val: 20, unit: "г" }),
+            steps: "Смазать лист лаваша творожным сыром, посыпать мелко рубленным укропом. Выложить тонкие ломтики рыбы и полоски огурца, свернуть плотным рулетом, убрать в холодильник на 20 минут и нарезать."
+        },
+        {
+            id: 26, title: "Творожная запеканка как в детстве", base: 6, current: 6,
+            ings: new Array({ name: "Творог", val: 500, unit: "г" }, { name: "Яйца", val: 2, unit: "шт" }, { name: "Сахар", val: 3, unit: "ст.л." }, { name: "Манная крупа", val: 3, unit: "ст.л." }, { name: "Сметана", val: 2, unit: "ст.л." }),
+            steps: "Смешать творог, яйца, сахар, сметану и манку, оставить на 15 минут для набухания. Выложить в смазанную форму и выпекать 35–40 минут при 180°C до золотистой корочки."
+        },
+        {
+            id: 27, title: "Шоколадный кекс в кружке за 5 минут", base: 1, current: 1,
+            ings: new Array({ name: "Мука пшеничная", val: 3, unit: "ст.л." }, { name: "Сахар", val: 2, unit: "ст.л." }, { name: "Какао-порошок", val: 1.5, unit: "ст.л." }, { name: "Молоко", val: 3, unit: "ст.л." }, { name: "Масло растительное", val: 1.5, unit: "ст.л." }),
+            steps: "Смешать все сухие ингредиенты прямо в большой кружке, влить молоко и масло, тщательно размешать вилкой до однородности. Поставить в микроволновку на полную мощность ровно на 2 минуты."
+        },
+        {
+            id: 28, title: "Домашнее овсяное печенье с изюмом", base: 6, current: 6,
+            ings: new Array({ name: "Овсяные хлопья", val: 150, unit: "г" }, { name: "Масло сливочное мягкое", val: 100, unit: "г" }, { name: "Сахар", val: 80, unit: "г" }, { name: "Яйцо", val: 1, unit: "шт" }, { name: "Мука и изюм", val: 100, unit: "г" }),
+            steps: "Взбить мягкое масло с сахаром и яйцом, добавить хлопья, муку, разрыхлитель и промытый изюм. Сформировать влажными руками лепёшки, выложить на пергамент и выпекать 15 минут при 180°C."
+        },
+        {
+            id: 29, title: "Банановые панкейки без сахара", base: 3, current: 3,
+            ings: new Array({ name: "Спелый банан", val: 2, unit: "шт" }, { name: "Яйца", val: 2, unit: "шт" }, { name: "Мука пшеничная или овсяная", val: 100, unit: "г" }, { name: "Молоко", val: 100, unit: "мл" }, { name: "Разрыхлитель", val: 1, unit: "ч.л." }),
+            steps: "Размять бананы вилкой в пюре, добавить яйца и молоко. Всыпать муку с разрыхлителем, перемешать до густоты сметаны. Жарить на сухой антипригарной сковороде по 2 минуты с каждой стороны до пузырьков."
+        },
+        {
+            id: 30, title: "Имбирный чай с лимоном и мёдом", base: 4, current: 4,
+            ings: new Array({ name: "Корень имбиря свежий", val: 30, unit: "г" }, { name: "Лимон", val: 0.5, unit: "шт" }, { name: "Мёд натуральный", val: 2, unit: "ст.л." }, { name: "Кипяток", val: 800, unit: "мл" }, { name: "Мята свежая (по желанию)", val: 10, unit: "г" }),
+            steps: "Нарезать очищенный имбирь тонкими ломтиками, залить кипятком в заварочном чайнике и дать настояться 10 минут. Добавить дольки лимона, мяту и мёд (в чуть остывший чай, чтобы сохранить пользу)."
+        }
+    );
+
+    let recipeQuery = "";
+
+    function renderRecipes() {
+        const box = document.getElementById('recipesList');
+        if (!document.getElementById('recipeSearchInput')) {
+            const searchWrap = document.createElement('div');
+            searchWrap.style.marginBottom = '14px';
+            searchWrap.innerHTML = `<input type="text" id="recipeSearchInput" class="quest-input" style="font-size:15px; text-align:left; background:#fff;" placeholder="🔍 Поиск по названию или продукту...">`;
+            box.parentNode.insertBefore(searchWrap, box);
+            document.getElementById('recipeSearchInput').addEventListener('input', function(e) {
+                recipeQuery = e.target.value.trim().toLowerCase();
+                renderRecipes();
+            });
+        }
+
+        const filtered = recipes.filter(r =>
+            r.title.toLowerCase().includes(recipeQuery) ||
+            r.ings.some(it => it.name.toLowerCase().includes(recipeQuery))
+        );
+
+        if (filtered.length === 0) {
+            box.innerHTML = `<div class="card" style="text-align:center; color:var(--muted);">Ничего не нашлось 😔 Попробуй другое слово!</div>`;
+            return;
+        }
+
+        box.innerHTML = filtered.map(r => {
+            const ratio = r.current / r.base;
+            return `<div class="card">
+                <h2 style="margin:0 0 8px; font-size:18px;">${r.title}</h2>
+                <div class="p-bar">
+                    <span>Порций:</span>
+                    <button onclick="updP(${r.id}, -1)">−</button>
+                    <b>${r.current}</b>
+                    <button onclick="updP(${r.id}, 1)">+</button>
+                </div>
+                ${r.ings.map(it => `<div class="ing-row"><input type="checkbox" onchange="this.parentElement.classList.toggle('checked')"><span>${it.name} — <b>${Math.round(it.val * ratio * 10) / 10} ${it.unit}</b></span></div>`).join('')}
+                <p style="font-size:14px; line-height:1.5; color:#4a433f; margin-top:12px;">${r.steps}</p>
+            </div>`;
+        }).join('');
+    }
+
+    function updP(id, d) {
+        const rec = recipes.find(item => item.id === id);
+        if (rec && rec.current + d >= 1) {
+            rec.current += d;
+            renderRecipes();
+        }
+    }
+
+    function renderRecipes() {
+        document.getElementById('recipesList').innerHTML = recipes.map(r => {
+            const ratio = r.current / r.base;
+            return `<div class="card">
+                <h2 style="margin:0 0 8px; font-size:18px;">${r.title}</h2>
+                <div class="p-bar">
+                    <span>Порций:</span>
+                    <button onclick="updP(${r.id}, -1)">−</button>
+                    <b>${r.current}</b>
+                    <button onclick="updP(${r.id}, 1)">+</button>
+                </div>
+                ${r.ings.map(it => `<div class="ing-row"><input type="checkbox" onchange="this.parentElement.classList.toggle('checked')"><span>${it.name} — <b>${Math.round(it.val * ratio * 10) / 10} ${it.unit}</b></span></div>`).join('')}
+                <p style="font-size:14px; line-height:1.5; color:#4a433f; margin-top:12px;">${r.steps}</p>
+            </div>`;
+        }).join('');
+    }
+    function updP(id, d) {
+        const rec = recipes.find(item => item.id === id);
+        if (rec && rec.current + d >= 1) {
+            rec.current += d;
+            renderRecipes();
+        }
+    }
+
+    renderQuest();
+    renderCapsules();
+    drawWheel();
+    renderSwipe();
+    renderRecipes();
+</script>
+</body>
+</html>
